@@ -99,6 +99,8 @@ ApplicationWindow {
         property bool firstRun: true
         property bool darkMode: true
         property bool enableChatmix: true
+        property bool volumeLimiterState: false
+        property int equalizerPreset: 0
     }
 
     Dialog {
@@ -278,6 +280,47 @@ ApplicationWindow {
                             root.mainWindow.toggleChatMixSetup(checked)
                         }
                         Layout.rightMargin: -10
+                    }
+                }
+
+                RowLayout {
+                    spacing: 10
+                    visible: root.mainWindow.equalizerPresetCapable
+                    Layout.preferredHeight: 40
+
+                    Label {
+                        text: qsTr("Equalizer preset")
+                        Layout.fillWidth: true
+                    }
+
+                    ComboBox {
+                        Layout.preferredHeight: 35
+                        model: root.mainWindow.equalizerPresetList
+                        currentIndex: settings.equalizerPreset
+                        onActivated: {
+                            settings.setValue("equalizerPreset", currentIndex)
+                            root.mainWindow.setEqualizerPreset(currentIndex)
+                        }
+                    }
+                }
+
+                RowLayout {
+                    spacing: 10
+                    visible: root.mainWindow.volumeLimiterCapable
+                    Layout.preferredHeight: 40
+
+                    Label {
+                        text: qsTr("Volume Limiter")
+                        Layout.fillWidth: true
+                    }
+
+                    Switch {
+                        Layout.rightMargin: -10
+                        checked: settings.volumeLimiterState
+                        onCheckedChanged: {
+                            settings.volumeLimiterState = checked
+                            root.mainWindow.toggleVolumeLimiter(checked)
+                        }
                     }
                 }
 

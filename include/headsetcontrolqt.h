@@ -26,9 +26,13 @@ class HeadsetControlQt : public QWidget
     Q_PROPERTY(bool chatmixCapable READ chatmixCapable WRITE setChatmixCapable NOTIFY chatmixCapableChanged FINAL)
     Q_PROPERTY(bool sidetoneCapable READ sidetoneCapable WRITE setSidetoneCapable NOTIFY sidetoneCapableChanged FINAL)
     Q_PROPERTY(bool soundNotifCapable READ soundNotifCapable WRITE setSoundNotifCapable NOTIFY soundNotifCapableChanged FINAL)
+    Q_PROPERTY(bool equalizerPresetCapable READ equalizerPresetCapable WRITE setEqualizerPresetCapable NOTIFY equalizerPresetCapableChanged FINAL)
+    Q_PROPERTY(bool volumeLimiterCapable READ volumeLimiterCapable WRITE setVolumeLimiterCapable NOTIFY volumeLimiterCapableChanged FINAL)
     Q_PROPERTY(bool noDevice READ noDevice WRITE setNoDevice NOTIFY noDeviceChanged FINAL)
     Q_PROPERTY(bool isRunAtStartup READ isRunAtStartup NOTIFY isRunAtStartupChanged FINAL)
     Q_PROPERTY(int chatmix READ chatmix NOTIFY chatmixChanged)
+    Q_PROPERTY(QStringList equalizerPresetList READ equalizerPresetList NOTIFY equalizerPresetListChanged)
+
 
 public:
     explicit HeadsetControlQt(QWidget *parent = nullptr);
@@ -44,6 +48,10 @@ public:
     bool noDevice() const { return m_noDevice; }
     bool isRunAtStartup() const { return m_isRunAtStartup; }
     bool chatmixCapable() const { return m_chatmixCapable; }
+    bool equalizerPresetCapable() const {return m_equalizerPresetCapable; }
+    bool volumeLimiterCapable() const {return m_volumeLimiterCapable; }
+    int equalizerPresetCount() const {return m_equalizerPresetCount; }
+    QStringList equalizerPresetList() const {return m_equalizerPresetList; }
 
     Q_INVOKABLE void setSidetone(int value);
     Q_INVOKABLE void toggleLED(bool state);
@@ -52,6 +60,8 @@ public:
     Q_INVOKABLE void sendFirstMinimizeNotification();
     Q_INVOKABLE void setRunAtStartup(bool enable);
     Q_INVOKABLE void toggleChatMixSetup(bool enable);
+    Q_INVOKABLE void toggleVolumeLimiter(bool state);
+    Q_INVOKABLE void setEqualizerPreset(int preset);
 
     int chatmix() const { return m_chatmix; }
 
@@ -113,6 +123,27 @@ public slots:
         }
     }
 
+    void setEqualizerPresetCapable(bool capable) {
+        if (m_equalizerPresetCapable != capable) {
+            m_equalizerPresetCapable = capable;
+            emit equalizerPresetCapableChanged();
+        }
+    }
+
+    void setVolumeLimiterCapable(bool capable) {
+        if (m_volumeLimiterCapable != capable) {
+            m_volumeLimiterCapable = capable;
+            emit volumeLimiterCapableChanged();
+        }
+    }
+
+    void setEqualizerPresetList(QStringList presetList) {
+        if (m_equalizerPresetList != presetList) {
+            m_equalizerPresetList = presetList;
+            emit equalizerPresetListChanged();
+        }
+    }
+
 signals:
     // Property change signals
     void deviceNameChanged();
@@ -125,11 +156,15 @@ signals:
     void isRunAtStartupChanged();
     void chatmixChanged();
     void chatmixCapableChanged();
+    void equalizerPresetCapableChanged();
+    void volumeLimiterCapableChanged();
+    void equalizerPresetListChanged();
 
 private slots:
     void toggleWindow();
     void trayIconActivated(QSystemTrayIcon::ActivationReason reason);
-    void handleHeadsetInfo(const QJsonObject &headsetInfo);
+    //void handleHeadsetInfo(const QJsonObject &headsetInfo);
+    void handleHeadsetInfo(const QByteArray &headsetInfo);
     void reflectWindowState(QWindow::Visibility visibility);
     void updateTrayChargingAnimation();
     void fetchHeadsetInfo();
@@ -146,6 +181,10 @@ private:
     bool m_isRunAtStartup{false};
     int m_chatmix = 64;
     bool m_chatmixCapable{false};
+    bool m_volumeLimiterCapable{false};
+    bool m_equalizerPresetCapable{false};
+    int m_equalizerPresetCount{0};
+    QStringList m_equalizerPresetList{"None"};
 
     void createTrayIcon();
     void manageLEDBasedOnBattery(const QJsonObject &headsetInfo);
@@ -153,10 +192,10 @@ private:
     void sendNotification(const QString &title, const QString &message, const QIcon &icon, int duration);
     void sendSoundNotification();
     void sendSoundNotificationBasedOnBattery(const QJsonObject &headsetInfo);
-    void updateUIWithHeadsetInfo(const QJsonObject &headsetInfo);
+    void updateUIWithHeadsetInfo(const QJsonObject &headsetInfo, const QStringList& presetList);
     void noDeviceFound();
     void updateTrayMenu();
-    QJsonObject getHeadsetInfoSync();
+    /*QJsonObject*/ QByteArray getHeadsetInfoSync();
 
     // ChatMix related methods
     void checkAndSetupChatMixOnStartup();
@@ -188,7 +227,8 @@ private:
     int currentChargingFrame{20};
 
     // QFuture members
-    QFutureWatcher<QJsonObject> *headsetWatcher;
+    //QFutureWatcher<QJsonObject> *headsetWatcher;
+    QFutureWatcher<QByteArray> *headsetWatcher;
 
     // ChatMix related members
     bool chatMixSetupRan;
